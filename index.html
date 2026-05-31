@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>深江球転がしコンペ【模擬馬券デザイナー】</title>
+    <style>
+        /* ーーー 画面表示用の基本スタイル ーーー */
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #edeef0; margin: 0; padding: 15px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; font-size: 1.4rem; color: #2c3e50; margin-bottom: 5px; }
+        p.subtitle { text-align: center; font-size: 0.85rem; color: #7f8c8d; margin-top: 0; margin-bottom: 20px; }
+        
+        /* 入力エリア */
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 0.9rem; }
+        textarea { width: 100%; height: 120px; padding: 10px; box-sizing: border-box; border: 2px solid #27ae60; border-radius: 6px; font-size: 0.9rem; resize: vertical; }
+        .btn-generate { display: block; width: 100%; background: #27ae60; color: white; text-align: center; padding: 12px 0; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        .btn-generate:hover { background: #219653; }
+
+        /* 馬券表示エリア */
+        .baken-wall { display: flex; flex-direction: column; gap: 25px; margin-top: 30px; align-items: center; }
+
+        /* ==========================================
+           🎨 本物風・馬券カードのCSSデザイン
+           ========================================== */
+        .baken-card {
+            width: 540px;
+            height: 300px;
+            background-color: #f7f5ed; /* 特有のクリーム色 */
+            border: 1px solid #ccc;
+            box-shadow: 3px 3px 12px rgba(0,0,0,0.15);
+            position: relative;
+            padding: 14px 18px;
+            box-sizing: border-box;
+            font-family: "MS Gothic", "monospace", sans-serif; /* レトロな等幅フォント感 */
+            color: #111;
+            overflow: hidden;
+            border-radius: 2px;
+        }
+
+        /* 背景のうっすらとした緑の透かし（JRA風の雰囲気を演出） */
+        .baken-card::before {
+            content: "FUKAE GOLF COMPETITION";
+            position: absolute;
+            font-size: 2.8rem;
+            font-weight: bold;
+            color: rgba(46, 204, 113, 0.05);
+            transform: rotate(-15deg);
+            top: 25%; left: -10%;
+            width: 130%;
+            line-height: 1.2;
+            pointer-events: none;
+        }
+
+        /* 上部エリア（場名・レース） */
+        .baken-header { display: flex; font-size: 1.2rem; font-weight: bold; border-bottom: 2px solid #555; padding-bottom: 4px; letter-spacing: 2px; }
+        .baken-venue { width: 30%; }
+        .baken-race-num { width: 40%; text-align: center; font-size: 1.3rem; }
+        .baken-buyer-name { width: 30%; text-align: right; font-size: 1rem; color: #555; }
+
+        /* メイン情報エリア */
+        .baken-main { display: flex; margin-top: 12px; height: 165px; }
+        .baken-left { width: 25%; display: flex; flex-direction: column; justify-content: space-between; font-weight: bold; font-size: 0.95rem; }
+        .baken-right { width: 75%; position: relative; border-left: 1px dashed #999; padding-left: 15px; }
+
+        /* 式別（馬単・BOXなど）のでかいスタンプ風文字 */
+        .baken-type-title {
+            font-size: 1.6rem;
+            font-weight: bold;
+            letter-spacing: 4px;
+            border: 2px solid #111;
+            padding: 2px 6px;
+            display: inline-block;
+            margin-bottom: 10px;
+            background: rgba(0,0,0,0.03);
+        }
+
+        /* 買い目の中身表示 */
+        .baken-numbers-zone {
+            font-size: 1.25rem;
+            font-weight: bold;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            margin-top: 5px;
+        }
+        
+        /* 金額表示（右下固定） */
+        .baken-amount-zone {
+            position: absolute;
+            right: 0;
+            bottom: 5px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: right;
+            letter-spacing: 1px;
+        }
+
+        /* フッターエリア（QRコードとバーコードもどき） */
+        .baken-footer {
+            position: absolute;
+            bottom: 12px;
+            left: 18px;
+            right: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-top: 1px solid #777;
+            padding-top: 6px;
+        }
+        .barcode-fake {
+            height: 22px;
+            width: 250px;
+            background: repeating-linear-gradient(90deg, #111, #111 2px, transparent 2px, transparent 6px);
+        }
+        .qrcode-fake {
+            width: 35px;
+            height: 35px;
+            background: 
+                linear-gradient(45deg, #111 25%, transparent 25%, transparent 75%, #111 75%, #111),
+                linear-gradient(45deg, #111 25%, transparent 25%, transparent 75%, #111 75%, #111);
+            background-size: 8px 8px;
+            background-position: 0 0, 4px 4px;
+            border: 2px solid #111;
+        }
+        .baken-serial { font-size: 0.7rem; color: #666; font-family: monospace; }
+
+        /* 印刷用ボタン */
+        .btn-print-page {
+            background: #2c3e50; color: white; border: none; padding: 10px 20px;
+            font-size: 0.9rem; font-weight: bold; border-radius: 4px; cursor: pointer;
+            display: block; margin: 20px auto 0;
+        }
+
+        /* ==========================================
+           📄 印刷専用スタイル（紙に印刷する時）
+           ========================================== */
+        @media print {
+            body { background-color: #fff !important; margin: 0; padding: 0; }
+            .container { max-width: 100% !important; box-shadow: none !important; padding: 0 !important; }
+            .form-group, .btn-print-page, h1, p.subtitle, label { display: none !important; }
+            
+            .baken-wall { margin-top: 0 !important; gap: 40px !important; display: block !important; }
+            .baken-card {
+                box-shadow: none !important;
+                border: 1px solid #000 !important;
+                page-break-inside: avoid; /* 途中でページが千切れないように */
+                margin-bottom: 30px;
+                float: left; /* 2列で並べる場合は調整可、基本は縦に綺麗に並びます */
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⛳ 深江球転がし模擬馬券デザイナー</h1>
+    <p class="subtitle">LINEの投票メッセージから、自動で馬券カードをデザイン生成します 🎫</p>
+
+    <div class="form-group">
+        <label for="bakenRawText">メンバーのLINEメッセージをペースト</label>
+        <textarea id="bakenRawText" placeholder="【深江球転がしコンペ】&#10;■購入者：〇〇&#10;＜買い目 #1＞… の塊をそのまま貼ってください。"></textarea>
+        <button class="btn-generate" onclick="generateBakenCard()">🎫 馬券デザインを発行する</button>
+    </div>
+
+    <button class="btn-print-page" onclick="window.print()">🖨️ 生成した馬券を印刷する（A4対応）</button>
+
+    <div class="baken-wall" id="bakenWallZone">
+        </div>
+</div>
+
+<script>
+    function generateBakenCard() {
+        const text = document.getElementById('bakenRawText').value.trim();
+        if (!text) { alert("テキストを入力してください！"); return; }
+
+        // 購入者名の抽出
+        const nameMatch = text.match(/■購入者：([^\n]+)/);
+        const buyerName = nameMatch ? nameMatch[1].trim() : "投票者不明";
+
+        // 合計金額の抽出
+        const costMatch = text.match(/■(?:総合計|合計)金額：([0-9,]+)/);
+        const totalCost = costMatch ? costMatch[1].trim() : "0";
+
+        // 買い目ブロックの切り出し
+        const blocks = text.split(/＜買い目\s*#[0-9]+＞/);
+        
+        if (blocks.length <= 1) {
+            alert("買い目データ（＜買い目 #1＞ など）が見つかりませんでした。通常のフォーマットで貼り付けてみてください。");
+            return;
+        }
+
+        // 新しく生成するためにゾーンを取得
+        const wall = document.getElementById('bakenWallZone');
+        
+        // 1メッセージ内に複数の買い目がある場合、買い目ごとに1枚の馬券を発行
+        for(let i = 1; i < blocks.length; i++) {
+            let block = blocks[i].trim();
+            if(!block) continue;
+
+            // 各何口・計何点かの情報を抽出
+            const rateMatch = block.match(/■\s*各\s*([0-9]+)口\s*×\s*計\s*([0-9]+)点/);
+            let rateText = rateMatch ? `${rateMatch[1]}口` : "4口";
+            let pointsText = rateMatch ? `${rateMatch[2]}点` : "1点";
+
+            let bakenType = "馬単"; // デフォルト
+            let cleanNumbers = "";
+
+            // 通常・BOX・フォーメーションの判定と中身の成形
+            if (block.includes('通常:')) {
+                bakenType = "馬単 通常";
+                const match = block.match(/通常:\s*\[軸\]([0-9]+)\s*⇒\s*\[相手\]([0-9,\s]+)/);
+                if(match) cleanNumbers = `軸: ${match[1]}\n相手: ${match[2]}`;
+            } 
+            else if (block.includes('BOX:')) {
+                bakenType = "馬単 BOX";
+                const match = block.match(/BOX:\s*([0-9,\s]+)/);
+                if(match) cleanNumbers = `選出馬:\n${match[1]}`;
+            } 
+            else if (block.includes('フォーメーション:')) {
+                bakenType = "馬単 フォーメ";
+                const firstMatch = block.match(/【1着】([0-9,\s]+)/);
+                const secondMatch = block.match(/【2着】([0-9,\s]+)/);
+                if(firstMatch && secondMatch) {
+                    cleanNumbers = `1着: ${firstMatch[1]}\n2着: ${secondMatch[1]}`;
+                }
+            } else {
+                cleanNumbers = "詳細データ参照";
+            }
+
+            // ランダムなシリアルナンバー（リアル感を出す演出）
+            const serial1 = Math.floor(10000000 + Math.random() * 90000000);
+            const serial2 = Math.floor(10000 + Math.random() * 90000);
+
+            // 馬券のHTML要素を作成
+            const card = document.createElement('div');
+            card.className = "baken-card";
+            card.innerHTML = `
+                <div class="baken-header">
+                    <div class="baken-venue">深江</div>
+                    <div class="baken-race-num">11R</div>
+                    <div class="baken-buyer-name">氏名:${buyerName}</div>
+                </div>
+                <div class="baken-main">
+                    <div class="baken-left">
+                        <div>2026年<br>玉転がしコンペ</div>
+                        <div>投票口数<br>${pointsText}</div>
+                    </div>
+                    <div class="baken-right">
+                        <div class="baken-type-title">${bakenType}</div>
+                        <div class="baken-numbers-zone">${cleanNumbers}</div>
+                        <div class="baken-amount-zone">各 ${rateText}</div>
+                    </div>
+                </div>
+                <div class="baken-footer">
+                    <div class="barcode-fake"></div>
+                    <div class="baken-serial">${serial1}-${serial2}</div>
+                    <div class="qrcode-fake"></div>
+                </div>
+            `;
+            // 壁の一番上（または下）に追加
+            wall.insertBefore(card, wall.firstChild);
+        }
+
+        // 入力欄をクリア
+        document.getElementById('bakenRawText').value = "";
+    }
+</script>
+
+</body>
+</html>
